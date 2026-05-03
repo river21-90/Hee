@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEON GENESIS ART</title>
+  <style>
+    * { margin: 0; padding: 0; overflow: hidden; }
+    body {
+      background: #0a001f;
+      font-family: 'Arial', sans-serif;
+    }
+    
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0; left: 0;
+    }
+
+    .title {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #ff00ff;
+      font-size: 4.5vw;
+      text-shadow: 
+        0 0 20px #ff00ff,
+        0 0 40px #00ffff,
+        0 0 80px #ff00ff;
+      z-index: 10;
+      pointer-events: none;
+      animation: glow 2s infinite alternate;
+    }
+
+    @keyframes glow {
+      from { text-shadow: 0 0 20px #ff00ff; }
+      to { text-shadow: 0 0 60px #00ffff, 0 0 100px #ff00ff; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+  <div class="title">NEON GENESIS</div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Particle System โหดๆ
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.size = Math.random() * 4 + 1;
+        this.speedX = Math.random() * 3 - 1.5;
+        this.speedY = Math.random() * 3 - 1.5;
+        this.color = ['#ff00ff', '#00ffff', '#ffff00', '#ff0088'][Math.floor(Math.random()*4)];
+        this.life = 100;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.life--;
+        if (this.life <= 0 || this.x < 0 || this.x > width || this.y < 0 || this.y > height) {
+          this.reset();
+        }
+      }
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const particles = [];
+    for (let i = 0; i < 800; i++) {
+      particles.push(new Particle());
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(10, 0, 31, 0.15)';
+      ctx.fillRect(0, 0, width, height);
+
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+
+      // วาดเส้นเชื่อมใกล้ๆ (ลูกเล่นโหด)
+      ctx.strokeStyle = 'rgba(0, 255, 255, 0.08)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i < particles.length; i += 8) {
+        for (let j = i + 1; j < particles.length; j += 8) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    // คลิกแล้วเกิด explosion
+    canvas.addEventListener('click', (e) => {
+      for (let i = 0; i < 80; i++) {
+        const p = new Particle();
+        p.x = e.clientX;
+        p.y = e.clientY;
+        p.speedX = Math.random() * 12 - 6;
+        p.speedY = Math.random() * 12 - 6;
+        p.life = 80;
+        particles.push(p);
+      }
+    });
+  </script>
+</body>
+</html>
